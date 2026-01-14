@@ -1990,8 +1990,7 @@ var edcal = {
 				"</a> | " +
 				'<a href="' +
 				post.permalink +
-				'"' +
-				">" +
+				'" target="_blank">' +
 				edcal.str_view +
 				"</a>" +
 				"</div></li>"
@@ -2027,7 +2026,7 @@ var edcal = {
 				"</a> | " +
 				'<a href="' +
 				post.permalink +
-				'">' +
+				'" target="_blank">' +
 				edcal.str_view +
 				"</a>" +
 				"</div></li>"

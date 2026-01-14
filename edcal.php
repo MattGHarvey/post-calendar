@@ -17,13 +17,13 @@
  ******************************************************************************/
 
 /*
-Plugin Name: WordPress Editorial Calendar
-Plugin URI: https://editorialcalendarwp.com/
+Plugin Name: Post Calendar
+Plugin URI: https://github.com/MattGHarvey/post-calendar
 Description: Editorial Calendar allows you to view all your posts, schedule post, make quick edits, and manage your blog by dragging and dropping posts.
 Version: 3.8.8
-Author: Editorial Calendar Team
-Author URI: https://editorialcalendarwp.com/
-Text Domain: editorial-calendar
+Author: Matt Harvey
+Author URI: https://github.com/MattGHarvey
+Text Domain: post-calendar
 */
 
 
@@ -850,11 +850,11 @@ edcal.lastPostId = '-1';
             {
                 $timeFormat = get_option("time_format");
                 if ($timeFormat == "g:i a") {
-                    $timeFormat = "ga";
+                    $timeFormat = "g:i a";
                 } else if ($timeFormat == "g:i A") {
-                    $timeFormat = "gA";
+                    $timeFormat = "g:i A";
                 } else if ($timeFormat == "H:i") {
-                    $timeFormat = "H";
+                    $timeFormat = "H:i";
                 }
 
                 setup_postdata($post);
