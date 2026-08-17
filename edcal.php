@@ -267,6 +267,7 @@ jQuery(document).ready(function() {
                 ?>
 
     <?php $this->edcal_getLastPost(); ?>
+    <?php $this->edcal_getLastPublishedPost(); ?>
 
     edcal.startOfWeek = <?php echo (get_option("start_of_week")); ?>;
     edcal.timeFormat = "<?php echo (get_option("time_format")); ?>";
@@ -308,6 +309,8 @@ jQuery(document).ready(function() {
     edcal.str_quick_edit = <?php echo ($this->edcal_json_encode(__('Quick Edit', 'editorial-calendar'))) ?>;
     edcal.str_del = <?php echo ($this->edcal_json_encode(__('Delete', 'editorial-calendar'))) ?>;
     edcal.str_view = <?php echo ($this->edcal_json_encode(__('View', 'editorial-calendar'))) ?>;
+    edcal.str_move_tomorrow = <?php echo ($this->edcal_json_encode(__('Move to Tomorrow', 'editorial-calendar'))) ?>;
+    edcal.str_move_next_empty_day = <?php echo ($this->edcal_json_encode(__('Move to Next Day Without a Post', 'editorial-calendar'))) ?>;
     edcal.str_republish = <?php echo ($this->edcal_json_encode(__('Edit', 'editorial-calendar'))) ?>;
     edcal.str_status = <?php echo ($this->edcal_json_encode(__('Status:', 'editorial-calendar'))) ?>;
     edcal.str_cancel = <?php echo ($this->edcal_json_encode(__('Cancel', 'editorial-calendar'))) ?>;
@@ -365,7 +368,7 @@ jQuery(document).ready(function() {
         <?php echo ($this->edcal_json_encode(__('<br /><br />The calendar was not able to parse the data your blog returned about the posts.  This error is most likely caused by a conflict with another plugin on your blog.  The actual parse error was:<br/><br/> ', 'editorial-calendar'))) ?>;
 
     edcal.str_weekserror =
-        <?php echo ($this->edcal_json_encode(__('The calendar can only show between 1 and 8 weeks at a time.', 'editorial-calendar'))) ?>;
+        <?php echo ($this->edcal_json_encode(__('The calendar can only show between 1 and 12 weeks at a time.', 'editorial-calendar'))) ?>;
     edcal.str_weekstt =
         <?php echo ($this->edcal_json_encode(__('Select the number of weeks for the calendar to show.', 'editorial-calendar'))) ?>;
 
@@ -733,6 +736,32 @@ edcal.lastPostId = '<?php echo ($post->ID); ?>';
         ?>
 edcal.lastPostDate = '-1';
 edcal.lastPostId = '-1';
+<?php
+                }
+            }
+
+            function edcal_getLastPublishedPost()
+            {
+                $args = array(
+                    'posts_per_page' => 1,
+                    'post_parent' => null,
+                    'post_status' => 'publish',
+                    'order' => 'DESC',
+                    'orderby' => 'date',
+                    'post_type' => 'post'
+                );
+
+                $myposts = query_posts($args);
+
+                if (sizeof($myposts) > 0) {
+                    $post = $myposts[0];
+                    setup_postdata($post);
+        ?>
+edcal.lastPublishedPostDate = '<?php echo (date('dmY', strtotime($post->post_date))); ?>';
+<?php
+                } else {
+        ?>
+edcal.lastPublishedPostDate = '-1';
 <?php
                 }
             }

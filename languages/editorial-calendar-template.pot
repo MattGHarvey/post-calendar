@@ -82,6 +82,12 @@ msgstr ""
 msgid "Scheduled"
 msgstr ""
 
+msgid "Move to Tomorrow"
+msgstr ""
+
+msgid "Move to Next Day Without a Post"
+msgstr ""
+
 msgid "You are about to delete the post \""
 msgstr ""
 

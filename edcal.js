@@ -72,7 +72,7 @@ var edcal = {
        This value is the number of weeks the user wants to see at one time
        in the calendar.
      */
-	weeksPref: 3,
+	weeksPref: 6,
 
 	/*
        This is a preference value indicating if you see the post status
@@ -1059,6 +1059,7 @@ var edcal = {
 		jQuery("#" + newDate + " .postlist").append(
 			edcal.createPostItem(post, newDate)
 		);
+		edcal.alignCal();
 
 		if (dayId === newDate) {
 			/*
@@ -1231,6 +1232,7 @@ var edcal = {
 							'" with id:' +
 							res.post.id
 					);
+					edcal.alignCal();
 				}
 
 				if (callback) {
@@ -1486,6 +1488,7 @@ var edcal = {
 
 						edcal.addPostItem(res.post, date);
 						edcal.addPostItemDragAndToolltip(date);
+						edcal.alignCal();
 					}
 				}
 
@@ -1862,6 +1865,85 @@ var edcal = {
 		return post.editlink && post.status !== "publish";
 	},
 
+	movePostToDay: function (/*post*/ post, /*Date*/ date) {
+		if (!post) {
+			return;
+		}
+
+		edcal.changeDate(
+			date.toString(edcal.internalDateFormat),
+			post
+		);
+	},
+
+	getPostForAction: function (/*int*/ postid) {
+		var post = null;
+
+		jQuery.each(edcal.posts, function (dayid, posts) {
+			if (post) {
+				return false;
+			}
+
+			post = edcal.findPostForId(dayid, "post-" + postid);
+		});
+
+		return post;
+	},
+
+	movePostToTomorrow: function (/*post*/ post) {
+		if (!post) {
+			return;
+		}
+
+		var tomorrow =
+			edcal.lastPublishedPostDate === "-1"
+				? Date.today().add(1).days()
+				: Date.parseExact(edcal.lastPublishedPostDate, "ddMMyyyy").add(1).days();
+		edcal.movePostToDay(post, tomorrow);
+	},
+
+	movePostToNextEmptyDay: function (/*post*/ post) {
+		if (!post) {
+			return;
+		}
+
+		var nextDay = edcal.getDayFromDayId(post.date).clone().add(1).days();
+		var findNextEmptyDay = function () {
+			var dayToLoad = nextDay.clone();
+
+			edcal.getPosts(
+				dayToLoad,
+				dayToLoad.clone().add(1).days(),
+				function () {
+					if (edcal.hasPostsOnDay(dayToLoad)) {
+						nextDay.add(1).days();
+						findNextEmptyDay();
+					} else {
+						edcal.movePostToDay(post, nextDay);
+					}
+				}
+			);
+		};
+
+		findNextEmptyDay();
+	},
+
+	hasPostsOnDay: function (/*Date*/ date) {
+		var posts = edcal.posts[date.toString(edcal.internalDateFormat)];
+
+		if (!posts) {
+			return false;
+		}
+
+		for (var i = 0; i < posts.length; i++) {
+			if (posts[i]) {
+				return true;
+			}
+		}
+
+		return false;
+	},
+
 	/*
        Returns true if the post is editable and false otherwise.
        This is based on user permissions
@@ -1992,6 +2074,16 @@ var edcal = {
 				post.permalink +
 				'" target="_blank">' +
 				edcal.str_view +
+				"</a> | " +
+				'<a href="#" onclick="edcal.movePostToTomorrow(edcal.getPostForAction(' +
+				post.id +
+				')); return false;">' +
+				edcal.str_move_tomorrow +
+				"</a> | " +
+				'<a href="#" onclick="edcal.movePostToNextEmptyDay(edcal.getPostForAction(' +
+				post.id +
+				')); return false;">' +
+				edcal.str_move_next_empty_day +
 				"</a>" +
 				"</div></li>"
 			);
@@ -2451,19 +2543,10 @@ var edcal = {
             page to set the post list height based on that.  We reset the value every
             time the page refreshes.
           */
-		var dayHeight =
-			jQuery(".rowcont:eq(2) .dayobj:first").height() -
-			jQuery(".rowcont:eq(2) .daylabel:first").height() -
-			6;
 		jQuery("head").append(
 			'<style id="edcal_poststyle" type="text/css">.ui-draggable-dragging {' +
 				"width: " +
 				(jQuery(".rowcont:eq(2) .day:first").width() - 5) +
-				"px;" +
-				"}" +
-				".postlist {" +
-				"height: " +
-				dayHeight +
 				"px;" +
 				"}" +
 				"</style>"
@@ -2958,7 +3041,7 @@ var edcal = {
 				'"> ';
 
 			var weeks = parseInt(edcal.weeksPref, 10);
-			for (var i = 1; i < 9; i++) {
+			for (var i = 1; i < 13; i++) {
 				if (i === weeks) {
 					optionsHtml += '<option selected="true">' + i + "</option>";
 				} else {
@@ -3083,11 +3166,10 @@ var edcal = {
      */
 	saveOptions: function () {
 		/*
-            We start by validating the number of weeks.  We only allow
-            1, 2, 3, 4, or 5 weeks at a time.
+            We start by validating the number of weeks.
           */
 		var weeks = parseInt(jQuery("#edcal_weeks_pref").val(), 10);
-		if (weeks < 1 || weeks > 8) {
+		if (weeks < 1 || weeks > 12) {
 			humanMsg.displayMsg(edcal.str_weekserror);
 			return;
 		}
