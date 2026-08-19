@@ -1949,6 +1949,9 @@ var edcal = {
 			return;
 		}
 
+		// The search for an empty day can take several round trips, so show the spinner right away.
+		jQuery("#post-" + post.id).addClass("loadingclass");
+
 		var nextDay = edcal.getDayFromDayId(post.date).clone().add(1).days();
 		edcal.debugLog("next-empty: starting", {
 			postId: post.id,
