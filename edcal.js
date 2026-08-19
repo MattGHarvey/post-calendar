@@ -63,6 +63,23 @@
  */
 var edcal = {
 	/*
+	 * Writes diagnostic messages when debugging is enabled with
+	 * ?edcal_debug=1 or by setting edcal.debug = true in the console.
+	 */
+	debugLog: function (message, details) {
+		var debugEnabled =
+			edcal.debug || edcal.getUrlVars().edcal_debug === "1";
+
+		if (debugEnabled && window.console && console.log) {
+			if (details) {
+				console.log("[edcal] " + message, details);
+			} else {
+				console.log("[edcal] " + message);
+			}
+		}
+	},
+
+	/*
        This final string represents the date which indicates to WordPress
        that a post doesn't have a date.
     */
@@ -1878,13 +1895,37 @@ var edcal = {
 
 	getPostForAction: function (/*int*/ postid) {
 		var post = null;
+		var cachedPosts = [];
 
-		jQuery.each(edcal.posts, function (dayid, posts) {
+		for (var dayid in edcal.posts) {
+			if (!Object.prototype.hasOwnProperty.call(edcal.posts, dayid)) {
+				continue;
+			}
+
+			var posts = edcal.posts[dayid];
+			if (posts) {
+				jQuery.each(posts, function (index, cachedPost) {
+					if (cachedPost) {
+						cachedPosts.push({
+							day: dayid,
+							id: cachedPost.id,
+						});
+					}
+				});
+			}
+
 			if (post) {
-				return false;
+				break;
 			}
 
 			post = edcal.findPostForId(dayid, "post-" + postid);
+		}
+
+		edcal.debugLog("action lookup", {
+			requestedId: postid,
+			found: !!post,
+			cachedPosts: cachedPosts,
+			domMatch: jQuery("#post-" + postid).length,
 		});
 
 		return post;
@@ -1904,21 +1945,53 @@ var edcal = {
 
 	movePostToNextEmptyDay: function (/*post*/ post) {
 		if (!post) {
+			edcal.debugLog("next-empty: no post supplied");
 			return;
 		}
 
 		var nextDay = edcal.getDayFromDayId(post.date).clone().add(1).days();
+		edcal.debugLog("next-empty: starting", {
+			postId: post.id,
+			postDate: post.date,
+			firstCandidate: nextDay.toString(edcal.internalDateFormat),
+		});
 		var findNextEmptyDay = function () {
 			var dayToLoad = nextDay.clone();
+			edcal.debugLog("next-empty: checking candidate", {
+				postId: post.id,
+				candidate: dayToLoad.toString(edcal.internalDateFormat),
+			});
 
 			edcal.getPosts(
 				dayToLoad,
 				dayToLoad.clone().add(1).days(),
-				function () {
-					if (edcal.hasPostsOnDay(dayToLoad)) {
+				function (posts) {
+					var hasPosts = posts
+						? posts.some(function (candidatePost) {
+							return candidatePost && candidatePost.date !== edcal.NO_DATE;
+						})
+						: edcal.hasPostsOnDay(dayToLoad);
+					edcal.debugLog("next-empty: candidate result", {
+					candidate: dayToLoad.toString(edcal.internalDateFormat),
+					fromResponse: !!posts,
+					posts: posts
+						? posts.map(function (candidatePost) {
+							return candidatePost && candidatePost.date;
+						})
+						: edcal.posts[
+							dayToLoad.toString(edcal.internalDateFormat)
+						],
+					hasPosts: hasPosts,
+				});
+
+					if (hasPosts) {
 						nextDay.add(1).days();
 						findNextEmptyDay();
 					} else {
+						edcal.debugLog("next-empty: moving post", {
+							postId: post.id,
+							target: nextDay.toString(edcal.internalDateFormat),
+						});
 						edcal.movePostToDay(post, nextDay);
 					}
 				}
@@ -2658,6 +2731,12 @@ var edcal = {
 		var olddate = move_from_drawer
 			? post.date_gmt
 			: edcal.getDayFromDayId(post.date).toString(edcal.wp_dateFormat);
+		edcal.debugLog("changeDate: requesting", {
+			postId: post.id,
+			oldDate: olddate,
+			newDate: newdateFormatted,
+			status: post.status,
+		});
 
 		if (move_to_drawer) {
 			/*
@@ -2687,6 +2766,7 @@ var edcal = {
 			// dataType: 'text',
 			dataType: "json",
 			success: function (res) {
+				edcal.debugLog("changeDate: response", res);
 				//edcal.output('res.post.date='+res.post.date);
 				//edcal.output(res.post);
 				// console.log(res.post);
@@ -2748,6 +2828,10 @@ var edcal = {
 		var shouldGet = edcal.cacheDates[from];
 
 		if (shouldGet) {
+			edcal.debugLog("getPosts: using cache", {
+				from: from.toString(edcal.internalDateFormat),
+				to: to ? to.toString(edcal.internalDateFormat) : "",
+			});
 			/*
 			 * TODO: We don't want to make extra AJAX calls for dates
 			 * that we have already covered.  This is cutting down on
@@ -2762,6 +2846,10 @@ var edcal = {
 		}
 
 		edcal.cacheDates[from] = true;
+		edcal.debugLog("getPosts: requesting", {
+			from: from.toString(edcal.internalDateFormat),
+			to: to ? to.toString(edcal.internalDateFormat) : "",
+		});
 
 		var url =
 			edcal.ajax_url() +
@@ -2870,7 +2958,14 @@ var edcal = {
 				}, 300);
 
 				if (callback) {
-					callback(res);
+					edcal.debugLog("getPosts: response", {
+						from: from.toString(edcal.internalDateFormat),
+						count: parsedRes.length,
+						postDates: parsedRes.map(function (post) {
+							return post && post.date;
+						}),
+					});
+					callback(parsedRes);
 				}
 			},
 			error: function (xhr) {
