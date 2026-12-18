@@ -89,7 +89,7 @@ var edcal = {
        This value is the number of weeks the user wants to see at one time
        in the calendar.
      */
-	weeksPref: 6,
+	weeksPref: 4,
 
 	/*
        This is a preference value indicating if you see the post status
